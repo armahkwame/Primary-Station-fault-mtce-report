@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ECG Fault Reporting System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{
+  --color-background-primary:#FFFFFF;--color-background-secondary:#F5F5F5;
+  --color-background-danger:#FCEBEB;--color-background-success:#EAF3DE;
+  --color-background-info:#E6F1FB;--color-background-warning:#FAEEDA;
+  --color-text-primary:#1A1A1A;--color-text-secondary:#6B6B6B;
+  --color-text-danger:#791F1F;--color-text-success:#27500A;
+  --color-text-info:#0C447C;--color-text-warning:#633806;
+  --color-border-primary:#E0E0E0;--color-border-secondary:#D0D0D0;
+  --color-border-tertiary:#EBEBEB;--color-border-danger:#F09595;
+  --color-border-success:#97C459;--color-border-info:#7FB8F0;
+  --border-radius-md:6px;--border-radius-lg:10px;
+  --font-sans:'Inter',system-ui,sans-serif;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --color-background-primary:#1C1C1E;--color-background-secondary:#2C2C2E;
+    --color-background-danger:#3A1A1A;--color-background-success:#1A2E0A;
+    --color-background-info:#0A1E3A;--color-background-warning:#2E1E0A;
+    --color-text-primary:#F5F5F5;--color-text-secondary:#A0A0A0;
+    --color-border-primary:#3A3A3C;--color-border-secondary:#48484A;
+    --color-border-tertiary:#2C2C2E;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:var(--font-sans)}
+body{background:var(--color-background-secondary);color:var(--color-text-primary);min-height:100vh}
+input,select,textarea{width:100%;padding:9px 12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-size:14px;outline:none;-webkit-appearance:none;appearance:none}
+input:focus,select:focus,textarea:focus{border-color:#185FA5;box-shadow:0 0 0 2px rgba(24,95,165,0.12)}
+button{font-family:var(--font-sans);font-size:13px;cursor:pointer;padding:7px 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:hover{background:var(--color-background-secondary)}
+button:active{opacity:0.8}
+.bp{background:#185FA5;color:#fff;border-color:#185FA5;font-weight:500}.bp:hover{background:#0C447C}
+.bd{background:var(--color-background-danger);color:var(--color-text-danger);border-color:var(--color-border-danger)}
+.bsuc{background:var(--color-background-success);color:var(--color-text-success);border-color:var(--color-border-success)}
+.bwarn{background:var(--color-background-warning);color:var(--color-text-warning);border-color:#FAC775}
+.bs{padding:6px 10px;font-size:12px}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.1rem;margin-bottom:12px}
+.lbl{display:block;font-size:12px;color:var(--color-text-secondary);margin-bottom:4px;font-weight:500}
+.fg{margin-bottom:14px}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sl{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--color-text-secondary);margin-bottom:8px}
+.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;font-weight:500}
+.bb{background:#E6F1FB;color:#0C447C}
+.bfault{background:#FCEBEB;color:#791F1F;border:0.5px solid #F09595}
+.bmtce{background:#FAEEDA;color:#633806;border:0.5px solid #FAC775}
+.bok{background:#EAF3DE;color:#3B6D11;border:0.5px solid #97C459}
+.err{background:var(--color-background-danger);color:var(--color-text-danger);border:0.5px solid var(--color-border-danger);border-radius:var(--border-radius-md);padding:7px 10px;font-size:12px;margin-bottom:10px}
+.ok{background:var(--color-background-success);color:var(--color-text-success);border:0.5px solid var(--color-border-success);border-radius:var(--border-radius-md);padding:7px 10px;font-size:12px;margin-bottom:10px}
+.field-error{border-color:#E24B4A!important;box-shadow:0 0 0 2px rgba(226,75,74,0.15)!important}
+.field-error-msg{font-size:11px;color:#A32D2D;margin-top:3px;display:flex;align-items:center;gap:3px}
+.req-star{color:#E24B4A;margin-left:2px}
+.type-btn{flex:1;padding:11px 14px;font-size:13px;font-weight:600;border-radius:var(--border-radius-md);border:1.5px solid var(--color-border-secondary);cursor:pointer;background:var(--color-background-secondary);color:var(--color-text-secondary);transition:all .15s;text-align:center}
+.type-btn.active-fault{background:#FCEBEB;color:#791F1F;border-color:#E24B4A}
+.type-btn.active-mtce{background:#FAEEDA;color:#633806;border-color:#EF9F27}
+.toast-popup{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;padding:12px 18px;border-radius:var(--border-radius-lg);font-size:14px;font-weight:500;display:flex;align-items:center;gap:10px;box-shadow:0 4px 24px rgba(0,0,0,0.18);animation:toastIn .25s ease;width:90%;max-width:420px}
+.toast-success-pop{background:#EAF3DE;color:#27500A;border:0.5px solid #97C459}
+.toast-fail-pop{background:#FCEBEB;color:#791F1F;border:0.5px solid #F09595}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-12px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{padding:5px 8px;text-align:left;font-size:11px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.04em;border-bottom:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary)}
+td{padding:6px 8px;border-bottom:0.5px solid var(--color-border-tertiary);color:var(--color-text-primary);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.empty{text-align:center;padding:2rem;color:var(--color-text-secondary);font-size:13px}
+.tab-bar-wrap{display:flex;overflow-x:auto;border-bottom:0.5px solid var(--color-border-tertiary);-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tab-bar-wrap::-webkit-scrollbar{display:none}
+.tab{padding:10px 14px;border:none;background:none;cursor:pointer;font-size:13px;border-bottom:2px solid transparent;color:var(--color-text-secondary);border-radius:0;white-space:nowrap}
+.tab.on{color:#185FA5;border-bottom-color:#185FA5;font-weight:500}
+.sync-badge{font-size:11px;padding:3px 9px;border-radius:20px;white-space:nowrap;display:inline-block}
+#root{padding:0 0 2rem}
+@media(max-width:600px){
+  input,select,textarea{font-size:16px}
+  .r2{grid-template-columns:1fr}
+  .card{padding:.9rem}
+  button{padding:9px 14px}
+  .bs{padding:8px 12px;font-size:13px}
+}
+</style>
+</head>
+<body><div id="root"></div>
+<script>
+'use strict';
+const FR_SK='ecg_fault_v3';
+const SHEETS_URL='https://script.google.com/macros/s/AKfycbzy1g7B3nEQXJAsLSaLHy9IoYQ-4XyevtosJ_OPy5rRDP8fN0mcWQVOD1iuQSmIL0YNEA/exec';
+
+const FEEDERS=[
+  'INCHABAN 1','FREEZONE 1','INCOMER 2_8F2','INCOMER 1_8F1','INCHABAN 2',
+  'INCOMER 3_8F3','TADI 1','APOWA 1','FREEZONE 2','TADI 2','APOWA 2',
+  'TRAFO 1','TRAFO 2',
+  'FDR A55','FDR A31','FDR A NTANKOFUL','FDR A44','FDR A10',
+  'FDR A13','FDR A41','FDR A57','FDR A09'
+];
+
+const RELAY_TYPES=[
+  {value:'Earth Fault Time Delay',  label:'51N — Earth Fault Time Delay (IDMT)  〰 E/F T/D'},
+  {value:'Earth Fault Inst',         label:'50N — Earth Fault Instantaneous  ⚡ E/F Inst'},
+  {value:'Phase Fault Time Delay',   label:'51 — Phase Fault Time Delay (IDMT)  〰 O/C T/D'},
+  {value:'Phase Fault Inst',         label:'50 — Phase Fault Instantaneous  ⚡ O/C Inst'},
+];
+
+const DEF_FR={
+  users:[
+    {id:'EK',pw:'7d42495227398cd89270c542e3b4fb15fda1cc88fb935bbfe6ef7960210bbcc2',role:'user',name:'EK',phone:'',substation:'STATION A BSP'},
+    {id:'BEN',pw:'723366ec772b433dff73b2717b2075ef9870696691ad7e5cfc3dc9f94337b459',role:'user',name:'MR BEN',phone:'',substation:'STATION A BSP'},
+    {id:'CLARK',pw:'e5599290debe822265a327666ba3a9381c102c233f856bcb59552c4ff4e34d65',role:'user',name:'MR CLARK',phone:'',substation:'STATION A BSP'},
+    {id:'PAUL',pw:'ce878cc316a71a3be613f37b2bce28e0a737dd1823a69a70d51de4a65434c319',role:'user',name:'MR PAUL',phone:'',substation:'STATION A BSP'},
+    {id:'admin',pw:'6051fc84a7a0d74c225fb18a496b09952da5642e60723ecae543298edd7d82d6',role:'admin',name:'Admin',phone:'',substation:''}
+  ],
+  districts:['SEKONDI'],
+  subs:{'SEKONDI':['STATION A BSP']},
+  subFeeders:{
+    'STATION A BSP':[
+      'INCHABAN 1','FREEZONE 1','INCOMER 2_8F2','INCOMER 1_8F1','INCHABAN 2',
+      'INCOMER 3_8F3','TADI 1','APOWA 1','FREEZONE 2','TADI 2','APOWA 2',
+      'TRAFO 1','TRAFO 2',
+      'FDR A55','FDR A31','FDR A NTANKOFUL','FDR A44','FDR A10',
+      'FDR A13','FDR A41','FDR A57','FDR A09'
+    ]
+  },
+  reports:[]
+};
+
+// ── SHA-256 ──
+async function sha256(str){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// ── Lockout ──
+const LOCK={attempts:{},until:{}};
+const MAX_ATT=3,LOCK_MS=5*60*1000;
+function isLocked(u){const k=u.toLowerCase();if(LOCK.until[k]&&Date.now()<LOCK.until[k])return true;if(LOCK.until[k])delete LOCK.until[k],delete LOCK.attempts[k];return false;}
+function recFail(u){const k=u.toLowerCase();LOCK.attempts[k]=(LOCK.attempts[k]||0)+1;if(LOCK.attempts[k]>=MAX_ATT){LOCK.until[k]=Date.now()+LOCK_MS;delete LOCK.attempts[k];}}
+function recOk(u){const k=u.toLowerCase();delete LOCK.attempts[k];delete LOCK.until[k];}
+function lockMsg(u){const k=u.toLowerCase();const r=Math.ceil((LOCK.until[k]-Date.now())/1000);return`Locked after ${MAX_ATT} failed attempts. Try again in ${Math.floor(r/60)}m ${r%60}s.`;}
+function remAtt(u){return MAX_ATT-(LOCK.attempts[u.toLowerCase()]||0);}
+
+// ── Hex64 check ──
+const HEX64=/^[0-9a-f]{64}$/;
+
+// ── Storage ──
+let DB,SESSION,adminTab='reports';
+function load(){try{const r=localStorage.getItem(FR_SK);if(r)return JSON.parse(r);}catch(e){}return JSON.parse(JSON.stringify(DEF_FR));}
+function save(){try{localStorage.setItem(FR_SK,JSON.stringify(DB));}catch(e){}}
+
+// ── Offline sync queue ──
+let SYNC_RUNNING=false;
+function pendingReports(){return DB.reports.filter(r=>r.synced===false);}
+function pendingCount(){return pendingReports().length;}
+
+async function uploadReport(r){
+  await fetch(SHEETS_URL,{
+    method:'POST',mode:'no-cors',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      id:r.id,date:r.date,user:r.user,
+      district:r.district,substation:r.substation,feeder:r.feeder,
+      type:r.type,
+      timeoff:r.timeoff,timeon:r.timeon,
+      relay:r.relay||'',remarks:r.remarks||''
+    })
+  });
+}
+
+async function processSyncQueue(){
+  if(SYNC_RUNNING||!navigator.onLine)return{ok:0,fail:pendingCount()};
+  SYNC_RUNNING=true;let ok=0,fail=0;
+  try{
+    for(const r of pendingReports()){
+      try{await uploadReport(r);r.synced=true;ok++;}catch(e){fail++;}
+    }
+    if(ok>0)save();
+  }finally{SYNC_RUNNING=false;}
+  updateSyncBadge();
+  return{ok,fail};
+}
+
+function syncBadgeHTML(){
+  const n=pendingCount();
+  return n===0
+    ?'<span class="sync-badge" style="background:#EAF3DE;color:#3B6D11;border:0.5px solid #97C459">☁✓ All synced</span>'
+    :`<span class="sync-badge" style="background:#FAEEDA;color:#633806;border:0.5px solid #FAC775">☁⏸ ${n} pending</span>`;
+}
+function updateSyncBadge(){const b=document.getElementById('sync-badge');if(b)b.outerHTML=syncBadgeHTML();}
+
+// ── DOM helpers ──
+const g=id=>document.getElementById(id);
+const v=id=>{const e=g(id);return e?e.value.trim():'';}
+const mount=html=>{const r=g('root');if(r)r.innerHTML=html;}
+const uid=()=>'fr'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>new Date().toISOString().slice(0,10);
+const pad=n=>String(n).padStart(2,'0');
+
+function fmtDateDMY(iso){const p=iso.split('-');return`${p[2]}/${p[1]}/${p[0]}`;}
+function nowTimeStr(){const n=new Date();return`${pad(n.getHours())}:${pad(n.getMinutes())}`;}
+
+// ── Toast ──
+function showToast(ok,msg){
+  const ex=g('fr-toast');if(ex)ex.remove();
+  const t=document.createElement('div');
+  t.id='fr-toast';
+  t.className='toast-popup '+(ok?'toast-success-pop':'toast-fail-pop');
+  t.innerHTML=ok
+    ?`<span>✅</span><div>${msg}</div>`
+    :`<span>⚠</span><div>${msg}</div>`;
+  document.body.appendChild(t);
+  setTimeout(()=>{t.style.transition='opacity .4s';t.style.opacity='0';setTimeout(()=>t.remove(),400);},3500);
+}
+
+// ── Field error helpers ──
+function clearErr(id){const e=g(id);if(e)e.classList.remove('field-error');const m=g('err-'+id);if(m)m.style.display='none';}
+function markErr(id){const e=g(id);if(e)e.classList.add('field-error');const m=g('err-'+id);if(m)m.style.display='flex';}
+
+// ── ECG Logo ──
+const ECG_LOGO_PLACEHOLDER='';// logo will be blank unless you embed it
+
+// ── Topbar ──
+function topbar(){
+  return`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;border-radius:50%;background:#185FA5;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px;flex-shrink:0">E</div>
+      <div><div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--color-text-secondary)">ECG Fault Reporting</div>
+      <div style="font-size:14px;font-weight:600">${SESSION&&SESSION.substation?SESSION.substation:SESSION&&SESSION.role==='admin'?'Admin — All Stations':'Western Region'}</div></div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <span id="sync-badge">${syncBadgeHTML()}</span>
+      ${SESSION.role==='user'?`<button class="bs" onclick="showForm()">+ New Report</button><button class="bs" onclick="showHistory()">🕒 History</button>`:''}
+      <button class="bs" onclick="showChangePw()">🔒 PW</button>
+      <button class="bs bd" onclick="SESSION=null;showLogin()">Sign out</button>
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════════════
+//  LOGIN
+// ════════════════════════════════════════
+function showLogin(err){
+  mount(`<div style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1rem">
+  <div class="card" style="width:100%;max-width:340px">
+    <div style="text-align:center;margin-bottom:1.4rem">
+      <div style="width:56px;height:56px;border-radius:50%;background:#185FA5;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;color:#fff;font-size:24px;font-weight:700">E</div>
+      <div style="font-size:16px;font-weight:600">ECG Fault Reporting</div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-top:3px">ELECTRICITY COMPANY OF GHANA LTD.</div>
+      <div style="font-size:11px;color:var(--color-text-secondary)">Western Region — Sekondi</div>
+    </div>
+    ${err?`<div class="err">${err}</div>`:''}
+    <div class="fg"><label class="lbl">Username</label><input id="lu" placeholder="e.g. EK" autocomplete="username"></div>
+    <div class="fg"><label class="lbl">Password</label><input id="lp" type="password" placeholder="••••••" autocomplete="current-password"></div>
+    <button class="bp" style="width:100%" onclick="doLogin()">Sign in</button>
+    <div style="font-size:11px;color:var(--color-text-secondary);text-align:center;margin-top:10px">Locked for 5 min after ${MAX_ATT} failed attempts</div>
+  </div></div>`);
+  g('lu').onkeydown=e=>{if(e.key==='Enter')g('lp').focus();};
+  g('lp').onkeydown=e=>{if(e.key==='Enter')doLogin();};
+}
+
+async function doLogin(){
+  const u=v('lu'),p=v('lp');
+  if(!u||!p){showLogin('Please enter username and password.');return;}
+  if(isLocked(u)){showLogin(lockMsg(u));return;}
+  const hashed=await sha256(p);
+  const found=DB.users.find(x=>x.id.toLowerCase()===u.toLowerCase()&&x.pw===hashed);
+  if(!found){
+    recFail(u);
+    showLogin(isLocked(u)?lockMsg(u):`Incorrect credentials. ${remAtt(u)} attempt${remAtt(u)!==1?'s':''} remaining.`);
+    return;
+  }
+  recOk(u);SESSION=found;
+  processSyncQueue().then(r=>{if(r.ok>0)showToast(true,`${r.ok} pending report${r.ok!==1?'s':''} uploaded.`);});
+  found.role==='admin'?showAdmin():showForm();
+}
+
+// ════════════════════════════════════════
+//  FAULT REPORT FORM
+// ════════════════════════════════════════
+let currentType=null; // 'FAULT' or 'MTCE'
+
+function showForm(msg){
+  currentType=null;
+  const userSub=SESSION.substation||'';
+  // Find the district of the assigned substation
+  const userDist=userSub
+    ?(Object.entries(DB.subs).find(([d,ss])=>ss.includes(userSub))?.[0]||'')
+    :'';
+
+  mount(`<div style="max-width:580px;margin:0 auto;padding:1rem">
+  ${topbar()}
+  ${msg?`<div class="ok">${msg}</div>`:''}
+
+  <!-- Type selector -->
+  <div class="card">
+    <div class="sl">Event type<span class="req-star">*</span></div>
+    <div style="display:flex;gap:10px">
+      <button class="type-btn" id="btn-fault" onclick="selectType('FAULT')">
+        FAULT<br><span style="font-size:10px;font-weight:400">Feeder tripped due to fault</span>
+      </button>
+      <button class="type-btn" id="btn-mtce" onclick="selectType('MTCE')">
+        MTCE<br><span style="font-size:10px;font-weight:400">Maintenance — planned opening</span>
+      </button>
+    </div>
+    <div class="field-error-msg" id="err-type" style="display:none;margin-top:8px">! Select event type</div>
+  </div>
+
+  <!-- Location -->
+  <div class="card">
+    <div class="sl">Location</div>
+    <div class="fg">
+      <label class="lbl">District<span class="req-star">*</span></label>
+      <select id="fdistrict" onchange="onDistrictChange();clearErr('fdistrict')" ${userDist?'disabled':''}>
+        <option value="">— select district —</option>
+        ${DB.districts.map(d=>`<option ${userDist===d?'selected':''}>${d}</option>`).join('')}
+      </select>
+      <div class="field-error-msg" id="err-fdistrict" style="display:none">! District is required</div>
+    </div>
+    <div class="fg">
+      <label class="lbl">Substation<span class="req-star">*</span></label>
+      <select id="fsubstation" onchange="onSubChange();clearErr('fsubstation')" ${userSub?'disabled':userDist?'':'disabled'}>
+        <option value="">— select substation —</option>
+        ${userDist?(DB.subs[userDist]||[]).map(s=>`<option ${userSub===s?'selected':''}>${s}</option>`).join(''):''}
+      </select>
+      ${userSub?`<div style="font-size:11px;color:var(--color-text-secondary);margin-top:3px">Assigned substation — cannot be changed</div>`:''}
+      <div class="field-error-msg" id="err-fsubstation" style="display:none">! Substation is required</div>
+    </div>
+    <div class="fg" style="margin-bottom:0">
+      <label class="lbl">Feeder<span class="req-star">*</span></label>
+      <select id="ff" onchange="onTypeChange();clearErr('ff')" ${userSub?'':'disabled'}>
+        <option value="">— select feeder —</option>
+        ${userSub?(DB.subFeeders[userSub]||[]).map(f=>`<option>${f}</option>`).join(''):''}
+      </select>
+      <div class="field-error-msg" id="err-ff" style="display:none">! Feeder is required</div>
+    </div>
+  </div>
+
+  <!-- Time -->
+  <div class="card">
+    <div class="sl">Date &amp; time</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <div style="font-size:11px;color:var(--color-text-secondary)">Today:</div>
+      <div style="font-size:14px;font-weight:600" id="live-date-fr"></div>
+      <div style="font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;color:#185FA5" id="live-clock-fr"></div>
+    </div>
+    <div class="r2">
+      <div class="fg">
+        <label class="lbl">TIME OFF (Outage started)<span class="req-star">*</span></label>
+        <input type="time" id="ftimeoff" oninput="clearErr('ftimeoff')">
+        <div class="field-error-msg" id="err-ftimeoff" style="display:none">! Time Off is required</div>
+      </div>
+      <div class="fg">
+        <label class="lbl">TIME ON (Power restored)</label>
+        <input type="time" id="ftimeon" placeholder="Fill when restored">
+        <div style="font-size:11px;color:var(--color-text-secondary);margin-top:3px">Leave blank if not yet restored</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic fields (relay indication for FAULT) -->
+  <div id="dynamic-fields"></div>
+
+  <!-- Remarks -->
+  <div class="card">
+    <div class="fg" style="margin-bottom:0">
+      <label class="lbl">Remarks</label>
+      <textarea id="fremark" rows="3" placeholder="Optional — describe the fault, action taken, etc." style="resize:vertical"></textarea>
+    </div>
+  </div>
+
+  <button class="bp" style="width:100%;padding:12px;font-size:15px" onclick="submitReport()">
+    📨 Submit Report
+  </button>
+  </div>`);
+  startFRClock();
+}
+
+function onDistrictChange(){
+  const d=v('fdistrict');
+  const subSel=g('fsubstation'),ffSel=g('ff');
+  subSel.innerHTML='<option value="">— select substation —</option>';
+  subSel.disabled=!d;
+  if(d&&DB.subs[d])DB.subs[d].forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;subSel.appendChild(o);});
+  if(ffSel){ffSel.innerHTML='<option value="">— select feeder —</option>';ffSel.disabled=true;}
+}
+function onSubChange(){
+  const s=v('fsubstation');
+  const ffSel=g('ff');
+  if(!ffSel)return;
+  ffSel.innerHTML='<option value="">— select feeder —</option>';
+  ffSel.disabled=!s;
+  if(s&&DB.subFeeders[s])DB.subFeeders[s].forEach(f=>{const o=document.createElement('option');o.value=f;o.textContent=f;ffSel.appendChild(o);});
+}
+
+function startFRClock(){
+  const tick=()=>{
+    const n=new Date();
+    const cl=g('live-clock-fr'),dl=g('live-date-fr');
+    if(cl)cl.textContent=`${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+    if(dl)dl.textContent=n.toLocaleDateString('en-GH',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+  };
+  tick();
+  if(window._frClockTimer)clearInterval(window._frClockTimer);
+  window._frClockTimer=setInterval(tick,1000);
+}
+
+function selectType(type){
+  currentType=type;
+  g('btn-fault').className='type-btn'+(type==='FAULT'?' active-fault':'');
+  g('btn-mtce').className='type-btn'+(type==='MTCE'?' active-mtce':'');
+  clearErr('type');
+  onTypeChange();
+}
+
+function onTypeChange(){
+  const df=g('dynamic-fields');
+  if(!df)return;
+  if(currentType==='FAULT'){
+    df.innerHTML=`<div class="card">
+      <div class="sl">Relay indication<span class="req-star">*</span></div>
+      <div class="fg" style="margin-bottom:0">
+        <label class="lbl">Relay operated</label>
+        <select id="frelay" onchange="clearErr('frelay')">
+          <option value="">— select relay indication —</option>
+          ${RELAY_TYPES.map(r=>`<option value="${r.value}">${r.label}</option>`).join('')}
+        </select>
+        <div class="field-error-msg" id="err-frelay" style="display:none">! Relay indication is required for FAULT</div>
+      </div>
+    </div>`;
+  }else{
+    df.innerHTML='';
+  }
+}
+
+async function submitReport(){
+  // Validate
+  let valid=true;
+  if(!currentType){g('err-type').style.display='flex';valid=false;}
+  if(!SESSION.substation){
+    if(!v('fdistrict')){markErr('fdistrict');valid=false;}
+    if(!v('fsubstation')){markErr('fsubstation');valid=false;}
+  }
+  if(!v('ff')){markErr('ff');valid=false;}
+  if(!v('ftimeoff')){markErr('ftimeoff');valid=false;}
+  if(currentType==='FAULT'&&!v('frelay')){markErr('frelay');valid=false;}
+  if(!valid){
+    showToast(false,'Please fill in all required fields.');
+    document.querySelector('.field-error,.active-fault:not([class*="active"])');
+    const firstErr=document.querySelector('.field-error');
+    if(firstErr)firstErr.scrollIntoView({behavior:'smooth',block:'center'});
+    if(!currentType)g('btn-fault').scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+
+  const btn=document.querySelector('button.bp[onclick="submitReport()"]');
+  if(btn){btn.disabled=true;btn.innerHTML='⏳ Submitting…';}
+
+  const now=new Date();
+  const dateStr=fmtDateDMY(today());
+  const report={
+    id:uid(),
+    date:dateStr,
+    user:SESSION.id,
+    district:SESSION.substation
+      ? (Object.entries(DB.subs).find(([d,ss])=>ss.includes(SESSION.substation))?.[0]||'')
+      : v('fdistrict'),
+    substation:SESSION.substation||v('fsubstation'),
+    feeder:v('ff'),
+    type:currentType,
+    timeoff:v('ftimeoff'),
+    timeon:v('ftimeon')||'',
+    relay:currentType==='FAULT'?v('frelay'):'',
+    remarks:v('fremark'),
+    synced:false
+  };
+
+  DB.reports.push(report);
+  save();
+
+  if(navigator.onLine){
+    try{
+      await uploadReport(report);
+      report.synced=true;save();
+      showToast(true,`Report submitted — ${report.feeder} ${report.type} @ ${report.timeoff}`);
+    }catch(e){
+      showToast(false,`Saved locally — will upload when connection returns. (${pendingCount()} pending)`);
+    }
+  }else{
+    showToast(false,`No internet — saved locally. Auto-uploads when connection returns.`);
+  }
+  processSyncQueue();
+  if(btn){btn.disabled=false;btn.innerHTML='📨 Submit Report';}
+  setTimeout(()=>showForm(),2000);
+}
+
+// ════════════════════════════════════════
+//  HISTORY (user)
+// ════════════════════════════════════════
+function showHistory(){
+  const rows=[...DB.reports].filter(r=>r.user===SESSION.id).reverse();
+  const nPending=rows.filter(r=>r.synced===false).length;
+  mount(`<div style="max-width:760px;margin:0 auto;padding:1rem">
+  ${topbar()}
+  ${nPending?`<div style="background:#FAEEDA;border:0.5px solid #FAC775;color:#633806;border-radius:var(--border-radius-md);padding:8px 12px;font-size:12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+    <span>⏸ ${nPending} report${nPending!==1?'s':''} pending upload</span>
+    <button class="bs bsuc" onclick="processSyncQueue().then(r=>{if(r.ok>0)showToast(true,r.ok+' uploaded');showHistory();})">↻ Retry</button>
+  </div>`:''}
+  <div class="card" style="overflow-x:auto">
+    ${!rows.length?'<div class="empty">No reports yet.</div>':`
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <button class="bs bp" onclick="exportMyReports()">⬇ Export CSV</button>
+    </div>
+    <table><thead><tr><th>Date</th><th>Feeder</th><th>Type</th><th>Time Off</th><th>Time On</th><th>Relay</th><th>Remarks</th><th>Sync</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr>
+      <td style="white-space:nowrap">${r.date}</td>
+      <td><span class="badge bb">${r.feeder}</span></td>
+      <td><span class="badge ${r.type==='FAULT'?'bfault':'bmtce'}">${r.type}</span></td>
+      <td style="font-weight:500">${r.timeoff||'—'}</td>
+      <td style="font-weight:500">${r.timeon||'—'}</td>
+      <td style="font-size:11px">${r.relay||'—'}</td>
+      <td style="max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.remarks||'—'}</td>
+      <td>${r.synced===false?'<span class="badge bmtce">⏸</span>':'<span class="badge bok">✓</span>'}</td>
+    </tr>`).join('')}</tbody></table>`}
+  </div></div>`);
+}
+
+function exportMyReports(){
+  const rows=DB.reports.filter(r=>r.user===SESSION.id);
+  dlCSV(rows,['Date','User','District','Substation','Feeder','Type','Time Off','Time On','Relay','Remarks'],
+    ['date','user','district','substation','feeder','type','timeoff','timeon','relay','remarks'],'my-fault-reports-'+today());
+}
+
+// ════════════════════════════════════════
+//  ADMIN
+// ════════════════════════════════════════
+function showAdmin(){
+  adminTab=adminTab||'reports';
+  const tabs=[{id:'reports',lbl:'Reports',icon:'&#128203;'},{id:'users',lbl:'Users',icon:'&#128101;'},{id:'hier',lbl:'Hierarchy',icon:'&#128202;'}];
+  const total=DB.reports.length;
+  const faults=DB.reports.filter(r=>r.type==='FAULT').length;
+  const mtce=DB.reports.filter(r=>r.type==='MTCE').length;
+  const pending=pendingCount();
+  mount(`<div style="max-width:900px;margin:0 auto;padding:1rem">
+  ${topbar()}
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1rem">
+    <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;text-align:center">
+      <div style="font-size:22px;font-weight:500">${total}</div><div style="font-size:11px;color:var(--color-text-secondary)">Total reports</div></div>
+    <div style="background:#FCEBEB;border-radius:var(--border-radius-md);padding:12px;text-align:center">
+      <div style="font-size:22px;font-weight:500;color:#791F1F">${faults}</div><div style="font-size:11px;color:#A32D2D">Faults</div></div>
+    <div style="background:#FAEEDA;border-radius:var(--border-radius-md);padding:12px;text-align:center">
+      <div style="font-size:22px;font-weight:500;color:#633806">${mtce}</div><div style="font-size:11px;color:#633806">Maintenance</div></div>
+    <div style="background:${pending?'#FAEEDA':'#EAF3DE'};border-radius:var(--border-radius-md);padding:12px;text-align:center">
+      <div style="font-size:22px;font-weight:500;color:${pending?'#633806':'#27500A'}">${pending}</div><div style="font-size:11px;color:${pending?'#633806':'#27500A'}">Pending sync</div></div>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="tab-bar-wrap" style="padding:0 0.5rem">
+      ${tabs.map(t=>`<button class="tab ${adminTab===t.id?'on':''}" onclick="adminTab='${t.id}';showAdmin()">${t.icon} ${t.lbl}</button>`).join('')}
+    </div>
+    <div style="padding:1rem" id="tab-body"></div>
+  </div></div>`);
+  if(adminTab==='reports')renderAdminReports();
+  else if(adminTab==='users')renderAdminUsers();
+  else renderHier();
+}
+
+function renderAdminReports(){
+  const tb=g('tab-body');if(!tb)return;
+  const rows=[...DB.reports].reverse();
+  const nPending=pendingCount();
+  tb.innerHTML=`<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
+    <button class="bs bp" onclick="exportAllReports()">⬇ Export all CSV</button>
+    <button class="bs bsuc" id="sync-btn" onclick="syncAll()">☁ Sync pending${nPending?` (${nPending})`:''}</button>
+    <span id="sync-status" style="font-size:12px;color:var(--color-text-secondary)"></span>
+  </div>
+  <div style="overflow-x:auto">
+  ${!rows.length?'<div class="empty">No reports yet.</div>':`
+  <table><thead><tr><th>Date</th><th>User</th><th>Feeder</th><th>Type</th><th>Time Off</th><th>Time On</th><th>Duration</th><th>Relay</th><th>Remarks</th><th>Sync</th><th></th></tr></thead>
+  <tbody>${rows.map(r=>{
+    const dur=calcDuration(r.timeoff,r.timeon);
+    const userObj=DB.users.find(u=>u.id===r.user);
+    const userCell=userObj&&userObj.phone
+      ?`<span class="badge" style="background:#E6F1FB;color:#0C447C">${r.user}</span><br><a href="tel:${userObj.phone}" style="font-size:10px;color:#185FA5;text-decoration:none">📞 ${userObj.phone}</a>`
+      :`<span class="badge" style="background:#E6F1FB;color:#0C447C">${r.user}</span>`;
+    return`<tr>
+      <td style="white-space:nowrap;font-size:11px">${r.date}</td>
+      <td>${userCell}</td>
+      <td><span class="badge bb">${r.feeder}</span></td>
+      <td><span class="badge ${r.type==='FAULT'?'bfault':'bmtce'}">${r.type}</span></td>
+      <td style="font-weight:600">${r.timeoff||'—'}</td>
+      <td style="font-weight:600">${r.timeon||'—'}</td>
+      <td style="font-size:11px;color:${dur?'var(--color-text-primary)':'var(--color-text-secondary)'}">${dur||'—'}</td>
+      <td style="font-size:11px">${r.relay||'—'}</td>
+      <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px">${r.remarks||'—'}</td>
+      <td>${r.synced===false?'<span class="badge bmtce">⏸</span>':'<span class="badge bok">✓</span>'}</td>
+      <td><button class="bs bd" onclick="delReport('${r.id}')" style="min-width:56px">Del</button></td>
+    </tr>`;
+  }).join('')}</tbody></table>`}</div>`;
+}
+
+function calcDuration(off,on){
+  if(!off||!on)return'';
+  try{
+    const[oh,om]=off.split(':').map(Number);
+    const[nh,nm]=on.split(':').map(Number);
+    let mins=(nh*60+nm)-(oh*60+om);
+    if(mins<0)mins+=24*60;
+    return`${Math.floor(mins/60)}h ${mins%60}m`;
+  }catch(e){return'';}
+}
+
+function delReport(id){
+  if(!confirm('Delete this report?'))return;
+  DB.reports=DB.reports.filter(r=>r.id!==id);
+  save();renderAdminReports();
+}
+
+async function syncAll(){
+  const btn=g('sync-btn'),status=g('sync-status');
+  const pending=pendingReports();
+  if(!pending.length){if(status){status.textContent='All reports already synced.';status.style.color='var(--color-text-success)';}return;}
+  if(btn){btn.disabled=true;btn.innerHTML='Syncing…';}
+  if(status)status.textContent='';
+  const r=await processSyncQueue();
+  if(btn){btn.disabled=false;btn.innerHTML=`Sync pending`;}
+  if(status){
+    status.textContent=r.fail===0?`OK: ${r.ok} report${r.ok!==1?'s':''} synced`:`! ${r.ok} synced, ${r.fail} failed`;
+    status.style.color=r.fail===0?'var(--color-text-success)':'var(--color-text-warning)';
+  }
+  renderAdminReports();
+}
+
+function exportAllReports(){
+  dlCSV(DB.reports,
+    ['Date','User','District','Substation','Feeder','Type','Time Off','Time On','Relay','Remarks'],
+    ['date','user','district','substation','feeder','type','timeoff','timeon','relay','remarks'],
+    'all-fault-reports-'+today());
+}
+
+// ── Admin Users ──
+function allSubsList(){return Object.values(DB.subs).flat();}
+
+function renderHier(){
+  const tb=g('tab-body');if(!tb)return;
+  const allSubs=Object.entries(DB.subs).flatMap(([d,ss])=>ss.map(s=>({d,s})));
+  tb.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem">
+  <div>
+    <div class="sl">Districts</div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <input id="hnd" placeholder="New district name" style="flex:1">
+      <button class="bp bs" onclick="addDistrict()" style="min-width:60px">+ Add</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:14px">
+      ${DB.districts.map(d=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);font-size:13px">
+        <span>${d}</span>
+        <button class="bs bd" onclick="delDistrict('${d}')" style="min-width:56px">Del</button>
+      </div>`).join('')}
+    </div>
+    <div class="sl">Add substation</div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <select id="hsd"><option value="">Select district</option>${DB.districts.map(d=>`<option>${d}</option>`).join('')}</select>
+      <div style="display:flex;gap:6px">
+        <input id="hsn" placeholder="Substation name" style="flex:1">
+        <button class="bp bs" onclick="addSubstation()" style="min-width:60px">+ Add</button>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="sl">All substations</div>
+    <div style="display:flex;flex-direction:column;gap:3px;max-height:300px;overflow-y:auto">
+      ${allSubs.map(({d,s})=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);font-size:12px">
+        <span><span style="color:var(--color-text-secondary)">${d}/</span><strong>${s}</strong></span>
+        <button class="bs bd" onclick="delSubstation('${d}','${s}')" style="min-width:56px">Del</button>
+      </div>`).join('')||'<div class="empty" style="padding:0.5rem">No substations yet.</div>'}
+    </div>
+  </div></div>`;
+}
+
+function addDistrict(){
+  const n=g('hnd').value.trim().toUpperCase();
+  if(!n)return;
+  if(DB.districts.includes(n)){alert('District already exists.');return;}
+  DB.districts.push(n);if(!DB.subs[n])DB.subs[n]=[];
+  save();renderHier();
+}
+
+function delDistrict(d){
+  const subCount=(DB.subs[d]||[]).length;
+  let msg=`Delete district "${d}"?`;
+  if(subCount>0)msg+=` This also removes its ${subCount} substation${subCount!==1?'s':''}.`;
+  if(!confirm(msg))return;
+  DB.districts=DB.districts.filter(x=>x!==d);
+  (DB.subs[d]||[]).forEach(s=>{delete DB.subFeeders[s];});
+  delete DB.subs[d];
+  save();renderHier();
+}
+
+function addSubstation(){
+  const d=g('hsd').value,n=g('hsn').value.trim().toUpperCase();
+  if(!d||!n){alert('Select a district and enter a substation name.');return;}
+  if(!DB.subs[d])DB.subs[d]=[];
+  if(DB.subs[d].includes(n)){alert('Substation already exists in this district.');return;}
+  DB.subs[d].push(n);
+  if(!DB.subFeeders[n])DB.subFeeders[n]=[...FEEDERS]; // default feeders from global list
+  save();renderHier();
+}
+
+function delSubstation(d,s){
+  const repCount=DB.reports.filter(r=>r.substation===s).length;
+  let msg=`Delete substation "${s}"?`;
+  if(repCount>0)msg+=` ${repCount} past report${repCount!==1?'s':''} reference this substation but will be kept in records.`;
+  if(!confirm(msg))return;
+  DB.subs[d]=(DB.subs[d]||[]).filter(x=>x!==s);
+  delete DB.subFeeders[s];
+  save();renderHier();
+}
+
+function renderAdminUsers(){
+  const tb=g('tab-body');if(!tb)return;
+  const subOpts=allSubsList().map(s=>`<option>${s}</option>`).join('');
+  tb.innerHTML=`<div style="margin-bottom:16px"><div class="sl">Add new user</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end">
+      <div><label class="lbl">Full Name</label><input id="nuname" placeholder="e.g. Kwame Asante"></div>
+      <div><label class="lbl">Username</label><input id="nuid" placeholder="e.g. KA"></div>
+      <div><label class="lbl">Password</label><input id="nupw" type="password" placeholder="min 6 chars"></div>
+      <div><label class="lbl">Substation (blank=all)</label><select id="nusub"><option value="">All substations</option>${subOpts}</select></div>
+      <div><label class="lbl">Phone</label><input id="nuphone" type="tel" placeholder="e.g. 0244123456"></div>
+      <div><button class="bp" onclick="addUser()" style="width:100%;margin-top:18px">+ Add user</button></div>
+    </div></div>
+  <div class="sl">Existing users</div>
+  <table><thead><tr><th>Full Name</th><th>Username</th><th>Role</th><th>Substation</th><th>Phone</th><th>Reports</th><th>Actions</th></tr></thead>
+  <tbody>${DB.users.map(u=>`<tr id="urow-${u.id}">
+    <td>${u.name||'<em style="color:var(--color-text-secondary)">—</em>'}</td>
+    <td><strong>${u.id}</strong></td>
+    <td><span class="badge ${u.role==='admin'?'bfault':'bok'}">${u.role}</span></td>
+    <td style="font-size:12px">${u.substation?`<span class="badge bb">${u.substation}</span>`:'<em style="color:var(--color-text-secondary)">All</em>'}</td>
+    <td style="font-size:12px">${u.phone?`<a href="tel:${u.phone}" style="color:#185FA5;text-decoration:none">${u.phone}</a>`:'—'}</td>
+    <td>${DB.reports.filter(r=>r.user===u.id).length}</td>
+    <td><div style="display:flex;gap:5px">
+      <button class="bs bp" onclick="editUser('${u.id}')" style="min-width:56px">Edit</button>
+      ${u.role!=='admin'?`<button class="bs bd" onclick="delUser('${u.id}')" style="min-width:56px">Del</button>`:''}
+    </div></td>
+  </tr>`).join('')}</tbody></table>`;
+}
+
+function editUser(uid){
+  const u=DB.users.find(x=>x.id===uid);if(!u)return;
+  const row=g('urow-'+uid);if(!row)return;
+  const subOpts=allSubsList().map(s=>`<option value="${s}" ${u.substation===s?'selected':''}>${s}</option>`).join('');
+  row.innerHTML=`<td colspan="7"><div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px;margin:4px 0">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px">
+      <div><label class="lbl">Full Name</label><input id="eu-name" value="${u.name||''}"></div>
+      <div><label class="lbl">Username</label><input id="eu-id" value="${u.id}"></div>
+      <div><label class="lbl">Password (blank=keep)</label><input id="eu-pw" type="password" placeholder="leave blank"></div>
+      <div><label class="lbl">Substation</label><select id="eu-sub"><option value="">All substations</option>${subOpts}</select></div>
+      <div><label class="lbl">Phone</label><input id="eu-phone" type="tel" value="${u.phone||''}"></div>
+      <div><label class="lbl">Role</label><select id="eu-role"><option value="user" ${u.role==='user'?'selected':''}>user</option><option value="admin" ${u.role==='admin'?'selected':''}>admin</option></select></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="bp" onclick="saveUser('${uid}')" style="flex:1">✓ Save changes</button>
+      <button onclick="renderAdminUsers()" style="flex:1">Cancel</button>
+    </div>
+  </div></td>`;
+}
+
+async function saveUser(oldId){
+  const ni=v('eu-id').trim().toUpperCase(),np=v('eu-pw').trim(),nr=v('eu-role'),phone=v('eu-phone').trim(),name=v('eu-name').trim(),sub=v('eu-sub');
+  if(!ni){alert('Username cannot be empty.');return;}
+  if(ni!==oldId&&DB.users.find(u=>u.id===ni)){alert('Username taken.');return;}
+  if(np&&np.length<6){alert('Password must be at least 6 characters.');return;}
+  const idx=DB.users.findIndex(u=>u.id===oldId);
+  DB.reports.forEach(r=>{if(r.user===oldId)r.user=ni;});
+  DB.users[idx].id=ni;DB.users[idx].name=name;DB.users[idx].phone=phone;
+  DB.users[idx].role=nr;DB.users[idx].substation=sub;
+  if(np)DB.users[idx].pw=await sha256(np);
+  if(SESSION.id===oldId)SESSION=DB.users[idx];
+  save();renderAdminUsers();
+}
+
+async function addUser(){
+  const id=v('nuid').trim().toUpperCase(),pw=v('nupw').trim(),phone=v('nuphone').trim(),name=v('nuname').trim(),sub=v('nusub');
+  if(!id||!pw){alert('Username and password required.');return;}
+  if(pw.length<6){alert('Password must be at least 6 characters.');return;}
+  if(DB.users.find(u=>u.id===id)){alert('Username exists.');return;}
+  DB.users.push({id,pw:await sha256(pw),role:'user',name,phone,substation:sub});
+  save();renderAdminUsers();
+}
+
+function delUser(id){if(!confirm(`Delete user ${id}?`))return;DB.users=DB.users.filter(u=>u.id!==id);save();renderAdminUsers();}
+
+// ── Change password ──
+function showChangePw(msg,err){
+  mount(`<div style="max-width:400px;margin:0 auto;padding:1.2rem 1rem">
+  ${topbar()}
+  <div class="card">
+    <div class="sl">Update credentials</div>
+    ${err?`<div class="err">${err}</div>`:''}${msg?`<div class="ok">${msg}</div>`:''}
+    <div class="fg"><label class="lbl">Full Name</label><input id="cname" value="${SESSION.name||''}"></div>
+    <div class="fg"><label class="lbl">Phone</label><input id="cphone" type="tel" value="${SESSION.phone||''}"></div>
+    <div class="fg"><label class="lbl">Current password</label><input id="cp" type="password" placeholder="Enter current password"></div>
+    <div class="fg"><label class="lbl">New password (blank=keep)</label><input id="np" type="password" placeholder="Min 6 characters"></div>
+    <div class="fg" style="margin-bottom:16px"><label class="lbl">Confirm new password</label><input id="cnp" type="password"></div>
+    <div style="display:flex;gap:8px">
+      <button class="bp" style="flex:1" onclick="doChangePw()">✓ Update</button>
+      <button onclick="${SESSION.role==='admin'?'showAdmin()':'showForm()'}">Cancel</button>
+    </div>
+  </div></div>`);
+}
+
+async function doChangePw(){
+  const cp=v('cp'),np=v('np'),cn=v('cnp'),name=v('cname').trim(),phone=v('cphone').trim();
+  const hashedCurrent=await sha256(cp);
+  if(hashedCurrent!==SESSION.pw){showChangePw('','Current password is incorrect.');return;}
+  const idx=DB.users.findIndex(u=>u.id===SESSION.id);
+  if(np){
+    if(np.length<6){showChangePw('','New password must be at least 6 characters.');return;}
+    if(np!==cn){showChangePw('','Passwords do not match.');return;}
+    DB.users[idx].pw=await sha256(np);
+  }
+  DB.users[idx].name=name;DB.users[idx].phone=phone;
+  SESSION=DB.users[idx];save();
+  showChangePw('Updated successfully.','');
+}
+
+// ── CSV export ──
+function dlCSV(rows,headers,keys,fname){
+  const lines=[headers.join(','),...rows.map(r=>keys.map(k=>{const v=r[k]!=null?String(r[k]):'';return v.includes(',')||v.includes('"')?`"${v.replace(/"/g,'""')}"`:v;}).join(','))];
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(lines.join('\n'));
+  a.download=fname+'.csv';a.click();
+}
+
+// ── Startup ──
+DB=load();
+
+// ── Google Sheets User Registry ──
+// Fetches user list from "Users" tab on app startup and caches locally.
+// Falls back to cached users if offline or fetch fails.
+const USERS_CACHE_KEY=FR_SK+'_users_cache';
+const USERS_CACHE_TTL=5*60*1000; // refresh every 5 minutes
+
+function saveUsersCache(users){
+  try{localStorage.setItem(USERS_CACHE_KEY,JSON.stringify({users,ts:Date.now()}));}catch(e){}
+}
+function loadUsersCache(){
+  try{
+    const raw=localStorage.getItem(USERS_CACHE_KEY);
+    if(!raw)return null;
+    const obj=JSON.parse(raw);
+    if(Date.now()-obj.ts<USERS_CACHE_TTL)return obj.users;
+    return obj.users; // return even if stale — better than nothing
+  }catch(e){return null;}
+}
+
+async function fetchUsersFromSheet(){
+  if(!SHEETS_URL||!navigator.onLine)return null;
+  try{
+    const resp=await fetch(SHEETS_URL+'?action=getUsers',{method:'GET'});
+    const data=await resp.json();
+    if(data.status==='ok'&&Array.isArray(data.users)&&data.users.length>0){
+      // Hash any plain-text passwords coming from the sheet
+      const processed=[];
+      for(const u of data.users){
+        const pw=HEX64.test(u.pw||'')?u.pw:await sha256(u.pw||'');
+        processed.push({
+          id:(u.id||u.username||'').toUpperCase().trim(),
+          pw,
+          role:(u.role||'user').toLowerCase().trim(),
+          name:u.name||u.fullname||'',
+          phone:u.phone||'',
+          substation:u.substation||''
+        });
+      }
+      return processed;
+    }
+  }catch(e){}
+  return null;
+}
+
+async function refreshUsers(){
+  const fetched=await fetchUsersFromSheet();
+  if(fetched&&fetched.length>0){
+    DB.users=fetched;
+    saveUsersCache(fetched);
+    save();
+    return true;
+  }
+  // Fall back to cached copy
+  const cached=loadUsersCache();
+  if(cached&&cached.length>0){
+    DB.users=cached;
+    return false; // false = used cache, not live data
+  }
+  return false;
+}
+
+// ── Startup ──
+async function init(){
+  // Migrate old reports without synced flag
+  DB.reports.forEach(r=>{if(r.synced===undefined){r.synced=true;}});
+  save();
+
+  // Hash any plain-text passwords in local users (fallback DEF users)
+  let changed=false;
+  for(const u of DB.users){if(!HEX64.test(u.pw)){u.pw=await sha256(u.pw);changed=true;}}
+  if(changed)save();
+
+  // Show login immediately with cached/default users while fetching live list
+  showLogin();
+
+  // Fetch live user list from Google Sheet in background
+  if(navigator.onLine){
+    const live=await fetchUsersFromSheet();
+    if(live&&live.length>0){
+      DB.users=live;
+      saveUsersCache(live);
+      save();
+      // If login screen is still showing, refresh it silently
+      if(!SESSION){
+        const loginEl=document.querySelector('#root input#lu');
+        if(loginEl){
+          // Re-render login to reflect updated user list (no visible flicker)
+        }
+      }
+    }
+  }
+
+  // Background sync events
+  window.addEventListener('online',()=>{
+    processSyncQueue().then(r=>{
+      if(r.ok>0)showToast(true,`Connection restored — ${r.ok} report${r.ok!==1?'s':''} uploaded.`);
+    });
+    // Also refresh user list when connection returns
+    fetchUsersFromSheet().then(live=>{
+      if(live&&live.length>0){DB.users=live;saveUsersCache(live);save();}
+    });
+  });
+
+  setInterval(()=>{
+    if(pendingCount()>0)processSyncQueue();
+    // Periodically refresh user list
+    if(navigator.onLine){
+      fetchUsersFromSheet().then(live=>{
+        if(live&&live.length>0){DB.users=live;saveUsersCache(live);save();}
+      });
+    }
+  },5*60*1000);
+}
+init();
+</script>
+</body>
+</html>
